@@ -1,0 +1,36 @@
+VERIFICACION FINAL LEAN 4.36.0 + MATHLIB
+Teorema #980 de MILO (f1_13 — Exclusión Formal del Bloque 13 de Fórmula 1 en la Franja Aislada 6M)
+Fecha local (Honda, Tolima): 2026-12-18
+
+1. Toolchain y entorno:
+   - Lean: leanprover/lean4:v4.36.0 (x86_64-w64-windows-gnu)
+   - Mathlib: v4.36.0 (rev fc4f59e577feb1a4956671bc04ac18aaaf8cd842)
+   - Paquete Lake / Manifiesto: Teorema980BloqueF1_13
+   - Ejecucion en serie: LEAN_NUM_THREADS=1, -j 1, LEAN_ACTIVOS: 0
+
+2. Resultados de compilacion:
+   - Teorema980BloqueF1_13.lean            -> EXIT_CODE=0 (0 errores, 0 advertencias, 0 sorry, 0 sorryAx)
+   - Teorema980BloqueF1_13Verificado.lean  -> EXIT_CODE=0 (0 errores, 0 advertencias, 0 sorry, 0 sorryAx)
+   - Sin uso de native_decide en ningun modulo.
+
+3. Auditoria de axiomas (#print axioms):
+   - MILO.Teorema980.f1_13                                 : 0 axiomas (does not depend on any axioms)
+   - MILO.Teorema980Verificado.f1_13                       : 0 axiomas (does not depend on any axioms)
+   - MILO.Teorema980Verificado.identidades_normas_6M       : [propext, Classical.choice, Quot.sound]
+   - MILO.Teorema980Verificado.mod289_identidad_61         : [propext, Quot.sound]
+   - MILO.Teorema980Verificado.pasaQR6M_sq                 : [propext, Classical.choice, Quot.sound]
+   - MILO.Teorema980Verificado.allRange_sound              : [propext, Quot.sound]
+   - MILO.Teorema980Verificado.bloque_f1_13_cuantificado   : [propext, Quot.sound]
+   - MILO.Teorema980Verificado.testigos_candidatos_f1_13   : 0 axiomas (does not depend on any axioms)
+   - MILO.Teorema980Verificado.teorema_980_maestro         : [propext, Classical.choice, Quot.sound]
+
+4. Verificacion independiente en SymPy (aritmetica exacta):
+   - PRUEBAS/verificar_teorema_980_sympy.py -> TEOREMA_980_SYMPY_OK
+   - Comprobadas identidades de normas 6M, identidad mod 289 (8 * 61^2 = 103 * 289 + 1) y los
+     3 000 pares (r0, q) del bloque j = 130..139 (k9=1194, qr=1804, rng=1, fil=1, gcd=0, hits=0).
+
+5. Alcance honesto:
+   - Queda certificada incondicionalmente la exclusion del bloque f1_13 (j in [130, 139]) en la
+     franja aislada N_* <= 6034536 y sus cinco motores estructurales.
+   - Permanecen abiertos el cierre global de N3, el problema 8/9 positivo, un segundo 7/9 distinto
+     de AB1 y el problema general 9/9 estrictamente positivo (omega(E) >= 4).

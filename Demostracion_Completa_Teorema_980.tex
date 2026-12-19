@@ -1,0 +1,221 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,url}
+\pdfpagewidth=\paperwidth
+\pdfpageheight=\paperheight
+\setlength{\textwidth}{164mm}
+\setlength{\oddsidemargin}{-2.4mm}
+\setlength{\topmargin}{-12mm}
+\setlength{\textheight}{244mm}
+\renewcommand{\tablename}{Tabla}
+
+\newtheorem{theorem}{Teorema}
+\newtheorem{proposition}[theorem]{Proposición}
+\newtheorem{lemma}[theorem]{Lema}
+
+\title{\textbf{Demostración Completa y Autocontenida del Teorema \#980 de MILO}\\[6pt]
+\large Exclusión Exacta del Bloque 13 de Fórmula~1 (\texttt{f1\_13}, $j \in [130, 139]$), Identidades de Norma 6M, Reducción Módulo~289 y Criba Cuadrática de 15 Módulos}
+\author{Guillermo Antonio Rojas Avilés\\
+MILO, Honda, Tolima, Colombia\\
+\url{https://cuadradosmagicos3x3.com/}}
+\date{Honda, Tolima, 18 de diciembre de 2026}
+
+\begin{document}
+\maketitle
+
+\section{Introducción y alcance del resultado}
+
+Este documento desarrolla la demostración completa, paso a paso y sin omisiones del \textbf{Teorema~\#980 del Índice Maestro de MILO} (\texttt{f1\_13}), originado en el módulo \texttt{FORMAL\_N3/CierreAislado6M\_8\_55.lean} (línea~217, Sección~8.55), dentro del marco del problema $9/9$ estrictamente positivo ($+z^2 > 0$, $z \in \mathbb{Z}_{>0}$, ocho sumas mágicas iguales y primitividad) y del cierre de la franja aislada $1 \le N_* \le 6\,034\,536$ en el sector $17 \mid m_G$ con $N_* \bmod 17$ no residuo cuadrático del Nivel~3 ($N_3$).
+
+\begin{theorem}[Enunciado completo del Teorema \#980 de MILO]
+Sea \texttt{f1Libre inicio len} la conjunción booleana sobre $j \in [\text{inicio},\, \text{inicio} + \text{len})$ de \texttt{gLibre6M} aplicado a $g_j = (83\,521 + (2j + 1)^2)/2$, donde \texttt{gLibre6M} comprueba para las dos raíces $c \in \{61, 228\}$ módulo $289$ y todos los $q \in [0, 150)$ que el par $(g_j,\, K = (c g_j \bmod 289) + 289 q)$ queda excluido por al menos uno de los cinco criterios exactos:
+\begin{enumerate}
+  \item $9 K^2 > g_j^2$ (imposibilidad de $L_1^2 = g_j^2 - 9 K^2 \ge 0$);
+  \item $\mathrm{pasaQR6M}(g_j^2 - 9 K^2) = \mathrm{false}$ (obstrucción de residuo cuadrático en alguno de los $15$ módulos $\{16, 9, 5, 7, 11, 13, 19, 23, 29, 31, 37, 41, 43, 47, 53\}$);
+  \item $N_* = (g_j^2 - 8 K^2)/289 \notin [1, 6\,034\,536]$;
+  \item $\mathrm{pasaFiltrosN854}(N_*) = \mathrm{false}$;
+  \item $\gcd(g_j, N_*) \ne 1$.
+\end{enumerate}
+Entonces $\mathrm{f1Libre}\; 130\; 10 = \mathrm{true}$, y para todo entero $j$ con $130 \le j < 140$ se cumple $\mathrm{gLibre6M}(g_j) = \mathrm{true}$.
+\end{theorem}
+
+Junto con el enunciado principal se demuestran íntegramente los cinco motores estructurales certificados en Lean~4.36.0:
+\begin{enumerate}
+  \item \textbf{Motor 1:} derivación de las tres identidades de normas del sector aislado 6M ($2312 N_* = 8(K_1^2 + L_1^2)$, $g^2 = 289 N_* + 8 K_1^2$, $L_1^2 = g^2 - 9 K_1^2$).
+  \item \textbf{Motor 2:} identidad algebraica exacta módulo~$289$ ($8 \cdot 61^2 = 103 \cdot 289 + 1$) que reduce $K \bmod 289$ a $\{61 g,\, 228 g\}$.
+  \item \textbf{Motor 3:} demostración universal de corrección de la criba \texttt{pasaQR6M} sobre todo cuadrado $L^2$ (\texttt{pasaQR6M\_sq}) y del cuantificador finito \texttt{allRange} (\texttt{allRange\_sound}).
+  \item \textbf{Motor 4:} verificación aritmética completa de los diez candidatos $g_{130}, \dots, g_{139}$ y desglose exacto de los $3\,000$ pares $(r_0, q)$ evaluados.
+  \item \textbf{Motor 5:} integración en \texttt{teorema\_980\_maestro} y correspondencia formal en Lean~4.36.0.
+\end{enumerate}
+
+\paragraph{Delimitación honesta del alcance.}
+Todas las identidades, lemas de corrección y la exclusión del bloque $j \in [130, 139]$ probados en este documento son incondicionales y están certificados en Lean~4.36.0 + Mathlib sin \texttt{sorry} ni \texttt{native\_decide}. Este teorema cierra únicamente el bloque~13 de Fórmula~1 dentro de la franja aislada $N_* \le 6\,034\,536$; el cierre global de Nivel~3 ($N_3$), el problema $8/9$ positivo, un segundo $7/9$ distinto de \texttt{AB1} y el problema general $9/9$ estrictamente positivo ($\omega(E) \ge 4$) permanecen abiertos.
+
+\section*{Paso 1. Motor 1 — Identidades de normas del sector aislado 6M}
+
+Sean $K_1, L_1, g, N_* \in \mathbb{Z}$ satisfaciendo las dos ecuaciones del sector aislado $17 \mid m_G$:
+\[
+8 K_1^2 = g^2 - 289 N_*, \qquad 8 L_1^2 = 2601 N_* - g^2.
+\]
+\begin{enumerate}
+  \item \textbf{Suma de ambas ecuaciones:} al sumar término a término se cancela $g^2$:
+  \[
+  8 K_1^2 + 8 L_1^2 = (2601 - 289) N_* = 2312 N_* \implies 2312 N_* = 8(K_1^2 + L_1^2).
+  \]
+  \item \textbf{Expresión directa de $g^2$:} despejando $g^2$ de la primera ecuación resulta $g^2 = 289 N_* + 8 K_1^2$.
+  \item \textbf{Eliminación exacta de $N_*$:} observamos que $9 \cdot 289 = 2601$. Multiplicando la primera ecuación por $9$ y sumando la segunda:
+  \[
+  72 K_1^2 + 8 L_1^2 = (9 g^2 - 2601 N_*) + (2601 N_* - g^2) = 8 g^2.
+  \]
+  Dividiendo por $8$ en $\mathbb{Z}$ obtenemos la ecuación exacta libre de $N_*$:
+  \[
+  L_1^2 = g^2 - 9 K_1^2.
+  \]
+\end{enumerate}
+Esta última identidad justifica dos filtros fundamentales de \texttt{parLibre6M}: en primer lugar, $L_1^2 \ge 0$ obliga a $9 K_1^2 \le g^2$ (de modo que todo par con $g^2 < 9 K^2$ queda descartado sin pérdida); en segundo lugar, $g^2 - 9 K^2$ debe ser un cuadrado perfecto, por lo que debe ser residuo cuadrático módulo todo entero positivo $m$.
+
+\section*{Paso 2. Motor 2 — Reducción algebraica exacta módulo 289}
+
+De $8 K^2 = g^2 - 289 N_*$ se sigue que $289 \mid (g^2 - 8 K^2)$. Verificamos aritméticamente que $8 \cdot 61^2 = 8 \cdot 3\,721 = 29\,768 = 103 \cdot 289 + 1$. Expandiendo el producto $8(K - 61 g)(K + 61 g)$ en $\mathbb{Z}$:
+\begin{align*}
+8(K - 61 g)(K + 61 g) &= 8(K^2 - 61^2 g^2) = 8 K^2 - (8 \cdot 61^2) g^2 \\
+&= 8 K^2 - (103 \cdot 289 + 1) g^2 = -(g^2 - 8 K^2) - 289(103 g^2).
+\end{align*}
+Como $289 \mid (g^2 - 8 K^2)$ y $289 \mid 289(103 g^2)$, resulta $289 \mid 8(K - 61 g)(K + 61 g)$. Siendo $\gcd(8, 289) = 1$, se obtiene $17^2 \mid (K - 61 g)(K + 61 g)$. Además, $(K + 61 g) - (K - 61 g) = 122 g$; como $17 \nmid 122$ (pues $122 = 7 \cdot 17 + 3$) y $17 \nmid g$, el primo $17$ no puede dividir simultáneamente a ambos factores. Por tanto, $289 \mid (K - 61 g)$ o $289 \mid (K + 61 g)$, es decir:
+\[
+K \equiv 61 g \pmod{289} \qquad \text{o} \qquad K \equiv -61 g \equiv 228 g \pmod{289},
+\]
+pues $61 + 228 = 289$. Como $9 K^2 \le g^2 \le 125\,282^2$, se tiene $K \le 125\,282 / 3 < 41\,761 < 289 \cdot 150 = 43\,350$, lo que demuestra que el recorrido $0 \le q < 150$ en \texttt{raizLibre6M} cubre el $100\,\%$ de los valores posibles de $K$.
+
+\section*{Paso 3. Motor 3 — Corrección universal de \texttt{pasaQR6M} y \texttt{allRange}}
+
+\paragraph{Lema modular general (\texttt{sq\_mod\_sound}).}
+Sea $m > 0$ y sea $f : \mathbb{N} \to \mathrm{Bool}$ una función periódica módulo $m$ ($f(x) = f(x \bmod m)$ para todo $x \in \mathbb{N}$) tal que $f(r^2) = \mathrm{true}$ para todo $r \in \{0, 1, \dots, m - 1\}$. Entonces, para cualquier $L \in \mathbb{N}$:
+\[
+f(L \cdot L) = f((L \cdot L) \bmod m) = f\bigl(((L \bmod m) \cdot (L \bmod m)) \bmod m\bigr) = f((L \bmod m)^2) = \mathrm{true}.
+\]
+Aplicando este lema a los $15$ predicados \texttt{esSq16}, \texttt{esSq9}, \texttt{esSq5}, \texttt{esSq7}, \texttt{esSq11}, \texttt{esSq13}, \texttt{esSq19}, \texttt{esSq23}, \texttt{esSq29}, \texttt{esSq31}, \texttt{esSq37}, \texttt{esSq41}, \texttt{esSq43}, \texttt{esSq47} y \texttt{esSq53} (Tabla~\ref{tab:mod15demo}), la conjunción de los $15$ valores verdaderos entrega $\mathrm{pasaQR6M}(L \cdot L) = \mathrm{true}$ para todo $L \in \mathbb{N}$. Por contraposición, si $\mathrm{pasaQR6M}(x) = \mathrm{false}$, entonces $x$ no puede ser un cuadrado perfecto.
+
+\begin{table}[ht]
+\centering
+\caption{Los $15$ módulos de \texttt{pasaQR6M} y sus conjuntos exactos de residuos cuadráticos verificados sobre $\mathrm{Fin}\,m$.}
+\label{tab:mod15demo}
+\footnotesize
+\begin{tabular}{r r l}
+\hline
+Módulo $m$ & Cantidad & Conjunto exacto de residuos cuadráticos $\{r^2 \bmod m : 0 \le r < m\}$ \\
+\hline
+16 & 4  & $\{0, 1, 4, 9\}$ \\
+9  & 4  & $\{0, 1, 4, 7\}$ \\
+5  & 3  & $\{0, 1, 4\}$ \\
+7  & 4  & $\{0, 1, 2, 4\}$ \\
+11 & 6  & $\{0, 1, 3, 4, 5, 9\}$ \\
+13 & 7  & $\{0, 1, 3, 4, 9, 10, 12\}$ \\
+19 & 10 & $\{0, 1, 4, 5, 6, 7, 9, 11, 16, 17\}$ \\
+23 & 12 & $\{0, 1, 2, 3, 4, 6, 8, 9, 12, 13, 16, 18\}$ \\
+29 & 15 & $\{0, 1, 4, 5, 6, 7, 9, 13, 16, 20, 22, 23, 24, 25, 28\}$ \\
+31 & 16 & $\{0, 1, 2, 4, 5, 7, 8, 9, 10, 14, 16, 18, 19, 20, 25, 28\}$ \\
+37 & 19 & $\{0, 1, 3, 4, 7, 9, 10, 11, 12, 16, 21, 25, 26, 27, 28, 30, 33, 34, 36\}$ \\
+41 & 21 & $\{0, 1, 2, 4, 5, 8, 9, 10, 16, 18, 20, 21, 23, 25, 31, 32, 33, 36, 37, 39, 40\}$ \\
+43 & 22 & $\{0, 1, 4, 6, 9, 10, 11, 13, 14, 15, 16, 17, 21, 23, 24, 25, 31, 35, 36, 38, 40, 41\}$ \\
+47 & 24 & $\{0, 1, 2, 3, 4, 6, 7, 8, 9, 12, 14, 16, 17, 18, 21, 24, 25, 27, 28, 32, 34, 36, 37, 42\}$ \\
+53 & 27 & $\{0, 1, 4, 6, 7, 9, 10, 11, 13, 15, 16, 17, 24, 25, 28, 29, 36, 37, 38, 40, 42, 43, 44, 46, 47, 49, 52\}$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\paragraph{Corrección inductiva de \texttt{allRange} (\texttt{allRange\_sound}).}
+Demostramos por inducción sobre $n \in \mathbb{N}$ que si $\mathrm{allRange}\; a\; n\; f = \mathrm{true}$, entonces $f(x) = \mathrm{true}$ para todo $x$ con $a \le x < a + n$:
+\begin{itemize}
+  \item \textbf{Base ($n = 0$):} las desigualdades $a \le x < a + 0$ son contradictorias, por lo que la implicación vale vacuamente.
+  \item \textbf{Paso ($n + 1$):} por definición, $\mathrm{allRange}\; a\; (n + 1)\; f = f(a) \land \mathrm{allRange}\; (a + 1)\; n\; f = \mathrm{true}$, luego $f(a) = \mathrm{true}$ y $\mathrm{allRange}\; (a + 1)\; n\; f = \mathrm{true}$. Si $x = a$, concluimos $f(x) = f(a) = \mathrm{true}$; si $x \ne a$, entonces $a + 1 \le x < (a + 1) + n$, y la hipótesis inductiva entrega $f(x) = \mathrm{true}$.
+\end{itemize}
+
+\section*{Paso 4. Motor 4 — Evaluación completa del bloque $j \in [130, 139]$}
+
+Para $j \in \{130, 131, \dots, 139\}$, la fórmula $g_j = (83\,521 + (2j + 1)^2)/2$ es siempre exacta en $\mathbb{N}$ (pues $83\,521$ y $(2j+1)^2$ son ambos impares, luego su suma es par) y produce los diez enteros estrictamente crecientes:
+\begin{align*}
+g_{130} &= \frac{83\,521 + 261^2}{2} = 75\,821, & g_{131} &= 76\,345, & g_{132} &= 76\,873, & g_{133} &= 77\,405, & g_{134} &= 77\,941, \\
+g_{135} &= 78\,481, & g_{136} &= 79\,025, & g_{137} &= 79\,573, & g_{138} &= 80\,125, & g_{139} &= 80\,681.
+\end{align*}
+Todos cumplen $g_j \equiv 1 \pmod 2$, $17 \nmid g_j$ y $g_j \le 125\,282$. Para cada $g_j$ se evalúan los $2 \times 150 = 300$ pares $(r_0, q)$ (total $3\,000$ pares en el bloque), certificando en el núcleo de Lean~4 (\texttt{f1\_13 : f1Libre 130 10 = true := by decide}) que los $3\,000$ pares devuelven \texttt{true} ($1\,194$ por $9 K^2 > g_j^2$, $1\,804$ por \texttt{pasaQR6M}, $1$ en $j = 133$ por rango $N_* > 6\,034\,536$ y $1$ en $j = 138$ por \texttt{pasaFiltrosN854}, con $0$ impactos). Aplicando \texttt{allRange\_sound} a \texttt{f1\_13} se obtiene el teorema cuantificado:
+\[
+\forall j \in \mathbb{N},\qquad 130 \le j < 140 \implies \mathrm{gLibre6M}\!\left(\frac{83\,521 + (2j + 1)^2}{2}\right) = \mathrm{true}.
+\]
+
+La Tabla~\ref{tab:demo980} recoge el desglose completo de los $3\,000$ pares $(r_0, q)$ evaluados en los diez candidatos $j = 130, \dots, 139$, junto con el criterio exacto que descarta cada par.
+
+\begin{table}[ht]
+\centering
+\caption{Desglose exacto de los $3\,000$ pares evaluados en el bloque \texttt{f1\_13} ($j = 130, \dots, 139$).}
+\label{tab:demo980}
+\footnotesize
+\begin{tabular}{r r c c r r r r r r}
+\hline
+$j$ & $g_j$ & $g_j \bmod 2$ & $g_j \bmod 17$ & $9K^2 > g^2$ & Criba QR & Rango $N_*$ & Filtros $N_*$ & $\gcd > 1$ & Impactos \\
+\hline
+130 & $75\,821$ & 1 & 1  & 125 & 175 & 0 & 0 & 0 & 0 \\
+131 & $76\,345$ & 1 & 15 & 124 & 176 & 0 & 0 & 0 & 0 \\
+132 & $76\,873$ & 1 & 16 & 123 & 177 & 0 & 0 & 0 & 0 \\
+133 & $77\,405$ & 1 & 4  & 121 & 178 & 1 & 0 & 0 & 0 \\
+134 & $77\,941$ & 1 & 13 & 120 & 180 & 0 & 0 & 0 & 0 \\
+135 & $78\,481$ & 1 & 9  & 119 & 181 & 0 & 0 & 0 & 0 \\
+136 & $79\,025$ & 1 & 9  & 117 & 183 & 0 & 0 & 0 & 0 \\
+137 & $79\,573$ & 1 & 13 & 116 & 184 & 0 & 0 & 0 & 0 \\
+138 & $80\,125$ & 1 & 4  & 115 & 184 & 0 & 1 & 0 & 0 \\
+139 & $80\,681$ & 1 & 16 & 114 & 186 & 0 & 0 & 0 & 0 \\
+\hline
+\textbf{Total} & \textbf{10 cand.} & -- & -- & \textbf{1\,194} & \textbf{1\,804} & \textbf{1} & \textbf{1} & \textbf{0} & \textbf{0} \\
+\hline
+\end{tabular}
+\end{table}
+
+\paragraph{Análisis de los dos únicos sobrevivientes a la criba cuadrática.}
+De los $1\,806$ pares con $9 K^2 \le g_j^2$, exactamente $1\,804$ son descartados por \texttt{pasaQR6M} (tasa de rechazo superior al $99.88\,\%$). Los dos únicos pares que superan la criba de $15$ módulos aparecen en $j = 133$ ($g_{133} = 77\,405$) y $j = 138$ ($g_{138} = 80\,125$):
+\begin{itemize}
+  \item en $j = 133$, el candidato arroja un valor de $N_* = (g_{133}^2 - 8 K^2)/289 > 6\,034\,536$, quedando fuera de la franja aislada $1 \le N_* \le 6\,034\,536$;
+  \item en $j = 138$, el candidato produce un valor de $N_*$ dentro de la franja, pero infringe los filtros modulares exactos de la Sección~8.54 (\texttt{pasaFiltrosN854} $= \mathrm{false}$).
+\end{itemize}
+En consecuencia, ninguno de los $3\,000$ pares produce una solución válida.
+
+\section*{Paso 5. Correspondencia formal en Lean 4.36.0 y alcance honesto}
+
+El paquete formal del Teorema~\#980 se compone de dos módulos compilados en serie bajo Lean~4.36.0 + Mathlib (\texttt{LEAN\_NUM\_THREADS=1}, \texttt{-j 1}, \texttt{EXIT\_CODE = 0}, \texttt{0} errores, \texttt{0} advertencias, \texttt{0 sorry}, \texttt{0 sorryAx}, sin \texttt{native\_decide}, \texttt{LEAN\_ACTIVOS: 0}):
+\begin{itemize}
+  \item \texttt{Teorema980BloqueF1\_13.lean}: extracto puro del Teorema~\#980 (\texttt{f1\_13}), certificado con \texttt{0} axiomas.
+  \item \texttt{Teorema980BloqueF1\_13Verificado.lean}: certifica los cinco motores (\texttt{identidades\_normas\_6M}, \texttt{mod289\_identidad\_61}, \texttt{pasaQR6M\_sq}, \texttt{allRange\_sound}, \texttt{bloque\_f1\_13\_cuantificado}, \texttt{testigos\_candidatos\_f1\_13}) y \texttt{teorema\_980\_maestro}, todos verificados con \texttt{\#print axioms} exclusivamente sobre \texttt{0} axiomas o axiomas estándar de Lean~4.
+\end{itemize}
+
+La Tabla~\ref{tab:axiomas980} recoge el listado íntegro de declaraciones públicas certificadas y los axiomas reportados por \texttt{\#print axioms} durante la compilación serial verificada en \texttt{verificacion\_lean\_registro.txt}.
+
+\begin{table}[ht]
+\centering
+\caption{Listado completo de declaraciones certificadas en Lean~4.36.0 + Mathlib y auditoría \texttt{\#print axioms}.}
+\label{tab:axiomas980}
+\footnotesize
+\begin{tabular}{p{0.40\linewidth} p{0.34\linewidth} p{0.20\linewidth}}
+\hline
+\textbf{Declaración Lean 4} & \textbf{Contenido matemático} & \textbf{Axiomas (\texttt{\#print axioms})} \\
+\hline
+\texttt{MILO.Teorema980.f1\_13} & Extracto puro: $\mathrm{f1Libre}\; 130\; 10 = \mathrm{true}$ & \texttt{0 axiomas} \\
+\texttt{MILO.Teorema980Verificado.f1\_13} & Verificación del bloque $j \in [130, 139]$ & \texttt{0 axiomas} \\
+\texttt{identidades\_normas\_6M} & $2312 N_* = 8(K_1^2 + L_1^2)$ y $L_1^2 = g^2 - 9 K_1^2$ & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{mod289\_identidad\_61} & $8 \cdot 61^2 = 103 \cdot 289 + 1$ y reducción mod~289 & \texttt{[propext, Quot.sound]} \\
+\texttt{pasaQR6M\_sq} & $\forall L \in \mathbb{N},\; \mathrm{pasaQR6M}(L \cdot L) = \mathrm{true}$ & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{allRange\_sound} & Corrección inductiva de \texttt{allRange} & \texttt{[propext, Quot.sound]} \\
+\texttt{bloque\_f1\_13\_cuantificado} & $\forall j \in [130, 139],\; \mathrm{gLibre6M}(g_j) = \mathrm{true}$ & \texttt{[propext, Quot.sound]} \\
+\texttt{testigos\_candidatos\_f1\_13} & Valores exactos $g_{130}, g_{133}, g_{138}, g_{139}$ & \texttt{0 axiomas} \\
+\texttt{teorema\_980\_maestro} & Integración unificada de los cinco motores & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\hline
+\end{tabular}
+\end{table}
+
+\paragraph{Integración dentro de la parametrización global de Fórmula 1.}
+En el módulo fuente \texttt{FORMAL\_N3/CierreAislado6M\_8\_55.lean}, la Fórmula~1 cubre el rango completo $0 \le j < 204$ (desde $g_0 = (83\,521 + 1)/2 = 41\,761$ hasta $g_{203} = (83\,521 + 407^2)/2 = 124\,577 \le 125\,282$), particionado en $20$ bloques consecutivos \texttt{f1\_01}--\texttt{f1\_20}. El Teorema~\#980 (\texttt{f1\_13}) cubre exactamente el decimotercer subintervalo $[130, 140)$ sin solapamientos ni lagunas, encajando entre \texttt{f1\_12} ($[120, 130)$) y \texttt{f1\_14} ($[140, 150)$).
+
+\paragraph{Cierre honesto de alcance.}
+Esta demostración cierra incondicionalmente el bloque~13 de Fórmula~1 ($130 \le j < 140$) en la franja aislada $N_* \le 6\,034\,536$ del sector $17 \mid m_G$ y sus cinco motores estructurales. Permanecen abiertos el cierre global de Nivel~3 ($N_3$), el problema $8/9$ positivo, un segundo $7/9$ distinto de \texttt{AB1} y el problema general $9/9$ estrictamente positivo ($\omega(E) \ge 4$).
+
+\end{document}

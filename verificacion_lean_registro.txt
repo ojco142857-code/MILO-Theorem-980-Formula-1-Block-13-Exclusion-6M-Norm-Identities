@@ -1,0 +1,19 @@
+﻿=== VERIFICACION SERIAL LEAN 4.36.0 + MATHLIB — TEOREMA #980 DE MILO (f1_13) ===
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+
+--- [1/2] Compilacion de Teorema980BloqueF1_13.lean ---
+'MILO.Teorema980.f1_13' does not depend on any axioms
+EXIT_CODE_1=0
+
+--- [2/2] Compilacion de Teorema980BloqueF1_13Verificado.lean ---
+'MILO.Teorema980Verificado.f1_13' does not depend on any axioms
+'MILO.Teorema980Verificado.identidades_normas_6M' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MILO.Teorema980Verificado.mod289_identidad_61' depends on axioms: [propext, Quot.sound]
+'MILO.Teorema980Verificado.pasaQR6M_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MILO.Teorema980Verificado.allRange_sound' depends on axioms: [propext, Quot.sound]
+'MILO.Teorema980Verificado.bloque_f1_13_cuantificado' depends on axioms: [propext, Quot.sound]
+'MILO.Teorema980Verificado.testigos_candidatos_f1_13' does not depend on any axioms
+'MILO.Teorema980Verificado.teorema_980_maestro' depends on axioms: [propext, Classical.choice, Quot.sound]
+EXIT_CODE_2=0
+
+LEAN_ACTIVOS: 0

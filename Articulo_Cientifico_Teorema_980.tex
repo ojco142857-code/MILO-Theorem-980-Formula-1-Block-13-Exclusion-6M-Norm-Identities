@@ -1,0 +1,189 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,url}
+\pdfpagewidth=\paperwidth
+\pdfpageheight=\paperheight
+\setlength{\textwidth}{164mm}
+\setlength{\oddsidemargin}{-2.4mm}
+\setlength{\topmargin}{-12mm}
+\setlength{\textheight}{244mm}
+\renewcommand{\abstractname}{Resumen}
+\renewcommand{\refname}{Referencias}
+\renewcommand{\tablename}{Tabla}
+
+\newtheorem{theorem}{Teorema}
+\newtheorem{proposition}[theorem]{Proposición}
+\newtheorem{lemma}[theorem]{Lema}
+\newenvironment{proof}[1][Demostración]{\par\noindent\textbf{#1.}\ }{\hfill$\square$\par\medskip}
+
+\title{\textbf{Exclusión Formal del Bloque 13 de Fórmula~1 ($j \in [130, 139]$) en la Franja Aislada $N_* \le 6\,034\,536$ del Sector $17 \mid m_G$ mediante Criba Cuadrática de 15 Módulos}\\[6pt]
+\large Teorema \#980 del Índice Maestro de MILO (\texttt{f1\_13})}
+\author{Guillermo Antonio Rojas Avilés\\
+MILO, Honda, Tolima, Colombia\\
+\url{https://cuadradosmagicos3x3.com/}}
+\date{Honda, Tolima, 18 de diciembre de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Se presenta y certifica formalmente en Lean~4.36.0 + Mathlib el \textbf{Teorema~\#980 del Índice Maestro de MILO} (\texttt{f1\_13}), originado en la Sección~8.55 (\texttt{FORMAL\_N3/CierreAislado6M\_8\_55.lean}). El teorema demuestra en lógica constructiva pura (\texttt{0} axiomas, sin \texttt{Nat.sqrt} y sin \texttt{native\_decide}) que el bloque~13 de la parametrización de Fórmula~1 ($j \in \{130, 131, \dots, 139\}$, correspondiente a los diez candidatos $g_j = (83\,521 + (2j + 1)^2)/2$ entre $75\,821$ y $80\,681$) no produce ninguna solución coprima en toda la franja aislada $1 \le N_* \le 6\,034\,536$ del sector $17 \mid m_G$, $\neg\mathrm{IsSquare}(N_* \bmod 17)$ del Nivel~3 ($N_3$). Junto con el extracto puro se formalizan cinco motores estructurales: (i)~las identidades exactas de normas del sector aislado ($L_1^2 = g^2 - 9 K_1^2$); (ii)~la reducción algebraica módulo $289$ mediante $8 \cdot 61^2 = 103 \cdot 289 + 1$; (iii)~la corrección universal de la criba cuadrática de $15$ módulos (\texttt{pasaQR6M\_sq}) y del cuantificador finito \texttt{allRange}; (iv)~la cuantificación universal sobre $130 \le j < 140$ junto con la auditoría aritmética completa en SymPy de los $3\,000$ pares $(r_0, q)$ evaluados; y (v)~el Teorema Maestro de integración (\texttt{teorema\_980\_maestro}).
+\end{abstract}
+
+\noindent\textbf{Palabras clave:} cuadrados mágicos $3 \times 3$ de cuadrados perfectos, Nivel~3 ($N_3$), franja aislada $N_* \le 6\,034\,536$, sector $17 \mid m_G$, criba cuadrática de 15 módulos, verificación formal en Lean~4.
+
+\section{Introducción y alcance del resultado}
+
+El proyecto \textbf{MILO} investiga el problema $9/9$ estrictamente positivo de cuadrados mágicos $3 \times 3$ cuyas nueve entradas son cuadrados perfectos positivos distintos $+z^2 > 0$ ($z \in \mathbb{Z}_{>0}$), primitivos y con las ocho sumas mágicas iguales. Con los Niveles $N_1$ ($\omega(E) = 1$) y $N_2$ ($\omega(E) = 2$) cerrados, el análisis estructural del Nivel~3 ($N_3$, centros triprimos) estudia en la Sección~8.55 el punto aislado $k_1 = t = m_0 = 1$ en la franja $1 \le N_* \le 6\,034\,536$ del sector $17 \mid m_G$ con $N_* \bmod 17$ no residuo cuadrático.
+
+En dicha franja, toda solución hipotética debe satisfacer el par de identidades de norma
+\[
+8 K_1^2 = g^2 - 289 N_*, \qquad 8 L_1^2 = 2601 N_* - g^2,
+\]
+con $g$ impar, $17 \nmid g$, $|g| \le 125\,282$, $\gcd(|g|, N_*) = 1$ y $N_*$ sujeto a los filtros modulares de la Sección~8.54 ($N_* \equiv 1 \pmod 8$, $N_* \bmod 17 \in \{3, 5, 6, 7, 10, 11, 12, 14\}$, y $3 \mid N_* \implies 9 \mid N_*$). La clasificación paramétrica de la Sección~8.55 divide todos los valores admisibles de $|g|$ en dos familias: la Fórmula~1 ($g_j = (83\,521 + (2j + 1)^2)/2$ para $0 \le j < 204$, dividida en $20$ bloques \texttt{f1\_01}--\texttt{f1\_20}) y la Fórmula~2 ($g_j = 83\,521 + 4 j^2$ para $1 \le j \le 102$, dividida en $10$ bloques). El \textbf{Teorema~\#980} certifica el bloque~13 de la Fórmula~1 ($130 \le j < 140$).
+
+\begin{theorem}[Teorema \#980 de MILO — \texttt{f1\_13}]
+Para la función verificadora exacta \texttt{f1Libre} definida sin \texttt{Nat.sqrt} mediante la reducción módulo $289$ ($K \equiv 61 g$ o $228 g \pmod{289}$), la criba cuadrática de $15$ módulos \texttt{pasaQR6M}, el filtro modular \texttt{pasaFiltrosN854} y la condición de coprimalidad $\gcd(g, N_*) = 1$, se cumple:
+\[
+\mathrm{f1Libre}\; 130\; 10 = \mathrm{true}.
+\]
+En consecuencia, ningún índice $j \in \{130, 131, \dots, 139\}$ produce una solución coprima en $1 \le N_* \le 6\,034\,536$.
+\end{theorem}
+
+\paragraph{Delimitación honesta del alcance.}
+El Teorema~\#980 y los cinco motores certificados en este paquete cierran de manera incondicional el bloque~13 de Fórmula~1 ($130 \le j < 140$, exactamente $3\,000$ pares $(r_0, q)$ evaluados) y demuestran la corrección universal de las identidades de norma, la reducción módulo~$289$ y la criba cuadrática de $15$ módulos. Este resultado es una pieza del cierre completo hasta $N_* \le 6\,034\,536$ de la Sección~8.55, pero no cierra por sí solo el resto de bloques, ni el Nivel~3 global ($N_3$), ni el problema $8/9$, ni un segundo $7/9$ distinto de \texttt{AB1}, ni el problema general $9/9$ estrictamente positivo ($\omega(E) \ge 4$), los cuales permanecen abiertos.
+
+\section{Motores algebraicos: normas 6M, reducción módulo 289 y corrección de la criba}
+
+\begin{proposition}[Motor 1 — Identidades de normas del sector aislado 6M]
+Para cualesquiera enteros $K_1, L_1, g, N_* \in \mathbb{Z}$ tales que $8 K_1^2 = g^2 - 289 N_*$ y $8 L_1^2 = 2601 N_* - g^2$, se cumplen:
+\[
+2312 N_* = 8(K_1^2 + L_1^2), \qquad g^2 = 289 N_* + 8 K_1^2, \qquad L_1^2 = g^2 - 9 K_1^2.
+\]
+\end{proposition}
+
+\begin{proof}
+Sumando ambas ecuaciones se cancela $g^2$ y queda $8(K_1^2 + L_1^2) = (2601 - 289) N_* = 2312 N_*$. La segunda identidad es reordenamiento directo de la primera hipótesis. Finalmente, multiplicando $8 K_1^2 = g^2 - 289 N_*$ por $9$ (pues $9 \cdot 289 = 2601$) y sumando $8 L_1^2 = 2601 N_* - g^2$ se obtiene $72 K_1^2 + 8 L_1^2 = 8 g^2$, de donde dividiendo por $8$ resulta $L_1^2 = g^2 - 9 K_1^2$.
+\end{proof}
+
+\begin{proposition}[Motor 2 — Identidad algebraica módulo 289]
+Para cualesquiera $g, K \in \mathbb{Z}$:
+\[
+8 \cdot 61^2 = 103 \cdot 289 + 1, \qquad 8(K - 61 g)(K + 61 g) = -(g^2 - 8 K^2) - 289(103 g^2), \qquad 61 + 228 = 289.
+\]
+\end{proposition}
+
+Esta identidad justifica por qué $289 \mid (g^2 - 8 K^2)$ con $17 \nmid g$ fuerza $K \equiv 61 g \pmod{289}$ o $K \equiv -61 g \equiv 228 g \pmod{289}$, restringiendo $K$ a las dos progresiones $K = r_0 + 289 q$ con $0 \le q < 150$ (ya que $3 \cdot 289 \cdot 150 = 130\,050 > 125\,282 \ge g$).
+
+\begin{proposition}[Motor 3 — Corrección universal de la criba \texttt{pasaQR6M} y \texttt{allRange}]
+Para todo entero natural $L \in \mathbb{N}$, el cuadrado $L^2 = L \cdot L$ satisface $\mathrm{pasaQR6M}(L \cdot L) = \mathrm{true}$ simultáneamente en los $15$ módulos $\{16, 9, 5, 7, 11, 13, 19, 23, 29, 31, 37, 41, 43, 47, 53\}$. Además, si $\mathrm{allRange}\; a\; n\; f = \mathrm{true}$, entonces $f(x) = \mathrm{true}$ para todo $x \in \mathbb{N}$ con $a \le x < a + n$.
+\end{proposition}
+
+\begin{proof}
+Para cada módulo $m$ de la lista, el predicado \texttt{esSq}$m$ depende únicamente de $x \bmod m$. Como $(L \cdot L) \bmod m = ((L \bmod m) \cdot (L \bmod m)) \bmod m$, basta verificar finitamente sobre $r \in \{0, 1, \dots, m - 1\}$ que $\mathrm{esSq}m(r^2) = \mathrm{true}$, lo cual se certifica en el núcleo de Lean~4 sin aritmética flotante ni extracción de raíces enteras. La corrección de \texttt{allRange} se demuestra por inducción directa sobre la longitud $n$: para $n = 0$ el rango $[a, a)$ es vacío; para $n + 1$, la conjunción booleana $\mathrm{allRange}\; a\; (n + 1)\; f = f(a) \land \mathrm{allRange}\; (a + 1)\; n\; f = \mathrm{true}$ separa $x = a$ de $a + 1 \le x < (a + 1) + n$.
+\end{proof}
+
+\subsection*{Estructura y poder de filtrado de la criba de 15 módulos}
+
+La Tabla~\ref{tab:mod15} detalla los $15$ módulos coprimos dos a dos que conforman \texttt{pasaQR6M} y el número exacto de residuos cuadráticos admitidos en cada uno. Como $m$ recorre potencias primas y primos distintos, el producto de sus proporciones de residuos cuadráticos es
+\[
+\frac{4}{16}\cdot\frac{4}{9}\cdot\frac{3}{5}\cdot\frac{4}{7}\cdot\frac{6}{11}\cdot\frac{7}{13}\cdot\frac{10}{19}\cdot\frac{12}{23}\cdot\frac{15}{29}\cdot\frac{16}{31}\cdot\frac{19}{37}\cdot\frac{21}{41}\cdot\frac{22}{43}\cdot\frac{24}{47}\cdot\frac{27}{53} \approx 2.94 \times 10^{-5}.
+\]
+Esto explica por qué, de los $1\,806$ pares con $9 K^2 \le g_j^2$ en el bloque \texttt{f1\_13}, exactamente $1\,804$ quedan descartados por \texttt{pasaQR6M} y solo dos casos ($j = 133$ y $j = 138$) requieren los filtros finales sobre $N_*$.
+
+\begin{table}[ht]
+\centering
+\caption{Los $15$ módulos de la criba cuadrática \texttt{pasaQR6M} y su conteo exacto de residuos cuadráticos.}
+\label{tab:mod15}
+\footnotesize
+\begin{tabular}{r r l | r r l}
+\hline
+Módulo $m$ & Residuos & Conjunto de residuos cuadráticos & Módulo $m$ & Residuos & Conjunto de residuos cuadráticos \\
+\hline
+16 & 4 & $\{0, 1, 4, 9\}$ & 29 & 15 & $\{0, 1, 4, 5, 6, 7, 9, 13, 16, 20, 22, 23, 24, 25, 28\}$ \\
+9  & 4 & $\{0, 1, 4, 7\}$ & 31 & 16 & $\{0, 1, 2, 4, 5, 7, 8, 9, 10, 14, 16, 18, 19, 20, 25, 28\}$ \\
+5  & 3 & $\{0, 1, 4\}$ & 37 & 19 & $\{0, 1, 3, 4, 7, 9, 10, 11, 12, 16, 21, 25, 26, 27, 28, 30, 33, 34, 36\}$ \\
+7  & 4 & $\{0, 1, 2, 4\}$ & 41 & 21 & $\{0, 1, 2, 4, 5, 8, 9, 10, 16, 18, 20, 21, 23, 25, 31, 32, 33, 36, 37, 39, 40\}$ \\
+11 & 6 & $\{0, 1, 3, 4, 5, 9\}$ & 43 & 22 & $\{0, 1, 4, 6, 9, 10, 11, 13, 14, 15, 16, 17, 21, 23, 24, 25, 31, 35, 36, 38, 40, 41\}$ \\
+13 & 7 & $\{0, 1, 3, 4, 9, 10, 12\}$ & 47 & 24 & $\{0, 1, 2, 3, 4, 6, 7, 8, 9, 12, 14, 16, 17, 18, 21, 24, 25, 27, 28, 32, 34, 36, 37, 42\}$ \\
+19 & 10 & $\{0, 1, 4, 5, 6, 7, 9, 11, 16, 17\}$ & 53 & 27 & $\{0, 1, 4, 6, 7, 9, 10, 11, 13, 15, 16, 17, 24, 25, 28, 29, 36, 37, 38, 40, 42, 43, 44, 46, 47, 49, 52\}$ \\
+23 & 12 & $\{0, 1, 2, 3, 4, 6, 8, 9, 12, 13, 16, 18\}$ & -- & -- & Total: $15$ módulos coprimos dos a dos \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection*{Cobertura exacta de la cota $q < 150$}
+
+De la relación $L_1^2 = g^2 - 9 K^2 \ge 0$ se sigue $3 K \le g$. En toda la franja $N_* \le 6\,034\,536$, la condición $g^2 \le 2601 N_*$ impone $g \le \lfloor\sqrt{2601 \cdot 6\,034\,536}\rfloor = 125\,282$, de donde $K \le \lfloor 125\,282 / 3 \rfloor = 41\,760$. Puesto que $r_0 \ge 0$ y $289 \cdot 150 = 43\,350 > 41\,760$, todo entero $K = r_0 + 289 q$ con $9 K^2 \le g^2$ satisface necesariamente $0 \le q < 150$. Por consiguiente, los tres subrangos consecutivos $[0, 50)$, $[50, 100)$ y $[100, 150)$ de \texttt{raizLibre6M} cubren sin excepción el $100\,\%$ de los valores admisibles de $K$.
+
+\section{Auditoría exacta del bloque $j \in [130, 139]$ en SymPy y Lean 4}
+
+La Tabla~\ref{tab:f113} recoge la auditoría independiente en SymPy de los diez candidatos $g_j = (83\,521 + (2j + 1)^2)/2$ del bloque \texttt{f1\_13}. Todos tienen $g_j$ impar y $17 \nmid g_j$, por lo que se evalúan los $3\,000$ pares $(r_0, q)$ completos: $1\,194$ caen por $9 K^2 > g^2$, $1\,804$ caen por la criba cuadrática de $15$ módulos, $1$ par ($j = 133$) cae por rango $N_* > 6\,034\,536$ y $1$ par ($j = 138$) cae por \texttt{pasaFiltrosN854}, con $0$ soluciones supervivientes.
+
+\begin{table}[ht]
+\centering
+\caption{Desglose exacto de los $3\,000$ pares evaluados en el bloque \texttt{f1\_13} ($j = 130, \dots, 139$).}
+\label{tab:f113}
+\footnotesize
+\begin{tabular}{r r c c r r r r r r}
+\hline
+$j$ & $g_j$ & $g_j \bmod 2$ & $g_j \bmod 17$ & $9K^2 > g^2$ & Criba QR & Rango $N_*$ & Filtros $N_*$ & $\gcd > 1$ & Impactos \\
+\hline
+130 & $75\,821$ & 1 & 1  & 125 & 175 & 0 & 0 & 0 & 0 \\
+131 & $76\,345$ & 1 & 15 & 124 & 176 & 0 & 0 & 0 & 0 \\
+132 & $76\,873$ & 1 & 16 & 123 & 177 & 0 & 0 & 0 & 0 \\
+133 & $77\,405$ & 1 & 4  & 121 & 178 & 1 & 0 & 0 & 0 \\
+134 & $77\,941$ & 1 & 13 & 120 & 180 & 0 & 0 & 0 & 0 \\
+135 & $78\,481$ & 1 & 9  & 119 & 181 & 0 & 0 & 0 & 0 \\
+136 & $79\,025$ & 1 & 9  & 117 & 183 & 0 & 0 & 0 & 0 \\
+137 & $79\,573$ & 1 & 13 & 116 & 184 & 0 & 0 & 0 & 0 \\
+138 & $80\,125$ & 1 & 4  & 115 & 184 & 0 & 1 & 0 & 0 \\
+139 & $80\,681$ & 1 & 16 & 114 & 186 & 0 & 0 & 0 & 0 \\
+\hline
+\textbf{Total} & \textbf{10 cand.} & -- & -- & \textbf{1\,194} & \textbf{1\,804} & \textbf{1} & \textbf{1} & \textbf{0} & \textbf{0} \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Verificación formal en Lean 4.36.0 + Mathlib}
+
+Ambos módulos del paquete fueron compilados en serie bajo Lean~4.36.0 + Mathlib (\texttt{LEAN\_NUM\_THREADS=1}, \texttt{-j 1}), con \texttt{EXIT\_CODE = 0}, \texttt{0} errores, \texttt{0} advertencias, \texttt{0 sorry}, \texttt{0 sorryAx}, sin \texttt{native\_decide} y \texttt{LEAN\_ACTIVOS: 0}. La Tabla~\ref{tab:lean980} resume las declaraciones certificadas y sus axiomas.
+
+\begin{table}[ht]
+\centering
+\caption{Correspondencia formal en Lean~4.36.0 + Mathlib para el Teorema~\#980 de MILO.}
+\label{tab:lean980}
+\footnotesize
+\begin{tabular}{p{0.39\linewidth} p{0.35\linewidth} p{0.20\linewidth}}
+\hline
+\textbf{Declaración Lean 4} & \textbf{Contenido matemático} & \textbf{Axiomas (\texttt{\#print axioms})} \\
+\hline
+\texttt{MILO.Teorema980.f1\_13} & Extracto puro: $\mathrm{f1Libre}\; 130\; 10 = \mathrm{true}$ & \texttt{0 axiomas} \\
+\texttt{identidades\_normas\_6M} & $2312 N_* = 8(K_1^2 + L_1^2)$ y $L_1^2 = g^2 - 9 K_1^2$ & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{mod289\_identidad\_61} & $8 \cdot 61^2 = 103 \cdot 289 + 1$ y factorización mod~289 & \texttt{[propext, Quot.sound]} \\
+\texttt{pasaQR6M\_sq} & Corrección universal de la criba en $15$ módulos & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{allRange\_sound} & Corrección inductiva del rango finito \texttt{allRange} & \texttt{[propext, Quot.sound]} \\
+\texttt{bloque\_f1\_13\_cuantificado} & $\forall j \in [130, 139],\; \mathrm{gLibre6M}(g_j) = \mathrm{true}$ & \texttt{[propext, Quot.sound]} \\
+\texttt{testigos\_candidatos\_f1\_13} & Valores exactos $g_{130}, g_{133}, g_{138}, g_{139}$ & \texttt{0 axiomas} \\
+\texttt{teorema\_980\_maestro} & Integración unificada de los cinco motores & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{9}
+\bibitem{milo-855}
+G.~A.~Rojas Avilés, \emph{Módulo formal \texttt{FORMAL\_N3/CierreAislado6M\_8\_55.lean} (líneas 69--255, Sección~8.55)}, Repositorio MILO, Honda, Tolima, Colombia, 2026.
+
+\bibitem{milo-indice}
+G.~A.~Rojas Avilés, \emph{Índice Maestro Inmutable de Teoremas de MILO (\texttt{INDICE\_TEOREMAS\_MILO.md}, Teorema~\#980)}, MILO, Honda, Tolima, Colombia, 2026.
+
+\bibitem{milo-cuaderno}
+G.~A.~Rojas Avilés, \emph{Cuaderno Acumulativo de Investigación MILO y Cuaderno de Teoremas MILO}, ediciones fechadas en \texttt{PDF/}, Honda, Tolima, Colombia, 2026.
+
+\bibitem{milo-demo980}
+G.~A.~Rojas Avilés, \emph{Demostración Completa del Teorema~\#980 de MILO (\texttt{Demostracion\_Completa\_Teorema\_980.pdf})}, documento adjunto en este paquete, Honda, Tolima, Colombia, 2026.
+\end{thebibliography}
+
+\end{document}
